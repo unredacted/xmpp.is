@@ -151,6 +151,11 @@ Questions, or want to meet the community? Join the lounge at lounge@muc.xmpp.is.
 	ssl = {
 		certificate = "/etc/prosody/certs/xmpp.is.crt";
 		key = "/etc/prosody/certs/xmpp.is.key";
+		-- Hybrid post-quantum key exchange first. Prosody's built-in default list is
+		-- { "X25519", "P-384", "P-256", "P-521" }, which overrides OpenSSL's defaults and
+		-- leaves ML-KEM out. Needs OpenSSL >= 3.5 (Debian 13). Applies to every listener
+		-- (c2s, s2s, direct TLS, onion vhost) because per-host ssl blocks only set cert/key.
+		curveslist = { "X25519MLKEM768", "X25519", "P-384", "P-256", "P-521" };
 	}
 
 	https_ssl = {
