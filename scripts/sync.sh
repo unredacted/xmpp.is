@@ -12,11 +12,13 @@ bash "${GIT_DIR}"/xmpp.is/scripts/chown-root.sh
 echo
 echo "Syncing some scripts to /etc/letsencrypt/renewal-hooks/"
 rsync -av "${GIT_DIR}"/xmpp.is/scripts/cert-deploy.sh /etc/letsencrypt/renewal-hooks/deploy/
-rsync -av "${GIT_DIR}"/xmpp.is/scripts/update-tlsa.sh /etc/letsencrypt/renewal-hooks/deploy/
 rsync -av "${GIT_DIR}"/xmpp.is/scripts/cert-fingerprint.sh /etc/letsencrypt/renewal-hooks/post/
 chmod +x /etc/letsencrypt/renewal-hooks/deploy/cert-deploy.sh
-chmod +x /etc/letsencrypt/renewal-hooks/deploy/update-tlsa.sh
 chmod +x /etc/letsencrypt/renewal-hooks/post/cert-fingerprint.sh
+# update-tlsa.sh is no longer a hook of its own: cert-deploy.sh calls it from the repo,
+# before and after deploying, so DANE stays valid. Remove the old standalone hook,
+# which updated TLSA only after the new key was already being served.
+rm -f /etc/letsencrypt/renewal-hooks/deploy/update-tlsa.sh
 
 # Prosody config
 echo
