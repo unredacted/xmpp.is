@@ -155,7 +155,10 @@ Questions, or want to meet the community? Join the lounge at lounge@muc.xmpp.is.
 		-- { "X25519", "P-384", "P-256", "P-521" }, which overrides OpenSSL's defaults and
 		-- leaves ML-KEM out. Needs OpenSSL >= 3.5 (Debian 13). Applies to every listener
 		-- (c2s, s2s, direct TLS, onion vhost) because per-host ssl blocks only set cert/key.
-		curveslist = { "X25519MLKEM768", "X25519", "P-384", "P-256", "P-521" };
+		-- P-256 is left out on purpose: the NSA's December 2026 advisory asks for P-384 or
+		-- stronger as the classical fallback and for weaker curves to be removed from
+		-- key-exchange preferences. Clients and servers that offer P-256 virtually always offer P-384 too.
+		curveslist = { "X25519MLKEM768", "X25519", "P-384", "P-521" };
 	}
 
 	https_ssl = {
