@@ -1,5 +1,9 @@
 #!/bin/bash
-# Script that syncs all updated files to their corresponding directories
+# Script that syncs all updated files to their corresponding directories.
+# It also inserts the Prosody secrets (prosody-secrets.sh) right after copying
+# the Prosody configs, because the repo's configs carry placeholders where the
+# live files carry secrets. Exits non-zero if Prosody is left without its
+# database password.
 
 GIT_DIR="/home/user/git"
 PROSODY_DATA_DIR="/var/lib/prosody"
@@ -24,6 +28,38 @@ rm -f /etc/letsencrypt/renewal-hooks/deploy/update-tlsa.sh
 echo
 echo "Syncing Prosody configs"
 rsync -av "${GIT_DIR}"/xmpp.is/etc/prosody/ /etc/prosody/
+
+# Prosody secrets. The copies above put the repo's placeholders
+# (--INSERT_DB_PASSWORD--, --INSERT_SECRETS--) back in place of the secrets, so
+# they go in again at once. A Prosody that starts without its database password
+# cannot log in to PostgreSQL, and its retries fill every database slot (the
+# 2026-12-10 outage, after a sync on 2026-12-05 that skipped this step). A reload
+# hides that: it keeps the open database connection until the next restart.
+SECRETS_SCRIPT="${ROOT_SCRIPTS_DIR}/prosody-secrets.sh"
+SYNC_FAILED=0
+echo
+if [ -f "${SECRETS_SCRIPT}" ]; then
+  echo "Inserting Prosody secrets"
+  bash "${SECRETS_SCRIPT}"
+else
+  echo "WARNING: ${SECRETS_SCRIPT} not found: the Prosody configs now hold placeholders, not secrets." >&2
+fi
+# Checked without printing anything: the sql block must have a password line.
+if ! awk '/^[[:space:]]*sql[[:space:]]*=/{f=1} f{print} f&&/}/{exit}' /etc/prosody/prosody.cfg.lua \
+    | grep -qE '^[[:space:]]*password[[:space:]]*='; then
+  echo "ERROR: /etc/prosody/prosody.cfg.lua has no database password." >&2
+  echo "       Do not restart Prosody until ${SECRETS_SCRIPT} has put it back." >&2
+  SYNC_FAILED=1
+fi
+# A public host config the secrets script left as the repo has it still lacks
+# its secrets (the onion host has none to insert).
+for REPO_CFG in "${GIT_DIR}"/xmpp.is/etc/prosody/conf.d/*.cfg.lua; do
+  case "${REPO_CFG}" in *.onion.cfg.lua) continue ;; esac
+  grep -q -- '--INSERT_SECRETS--' "${REPO_CFG}" || continue
+  if cmp -s "${REPO_CFG}" "/etc/prosody/conf.d/$(basename "${REPO_CFG}")"; then
+    echo "WARNING: /etc/prosody/conf.d/$(basename "${REPO_CFG}") is identical to the repo copy: its secrets were not inserted." >&2
+  fi
+done
 
 # Core Prosody files
 #echo
@@ -86,3 +122,9 @@ echo
 echo "Syncing crontabs"
 crontab -u root "${GIT_DIR}"/xmpp.is/var/spool/cron/crontabs/root
 crontab -u user "${GIT_DIR}"/xmpp.is/var/spool/cron/crontabs/user
+
+if [ "${SYNC_FAILED}" -ne 0 ]; then
+  echo
+  echo "sync.sh: finished WITH ERRORS (see above)." >&2
+  exit 1
+fi

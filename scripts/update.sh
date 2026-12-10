@@ -3,7 +3,6 @@
 
 GIT_DIR="/home/user/git"
 PROSODY_DATA_DIR="/var/lib/prosody"
-ROOT_SCRIPTS_DIR="/root/scripts"
 
 echo
 
@@ -24,15 +23,13 @@ cd "${PROSODY_DATA_DIR}"/modules && hg pull && hg update
 
 echo
 
-echo "Pushing new configs and files"
+echo "Pushing new configs and files (sync.sh also inserts the Prosody secrets)"
 
-bash "${GIT_DIR}"/xmpp.is/scripts/sync.sh
-
-echo
-
-echo "Inserting Prosody secrets"
-
-bash "${ROOT_SCRIPTS_DIR}"/prosody-secrets.sh
+if ! bash "${GIT_DIR}"/xmpp.is/scripts/sync.sh; then
+  echo
+  echo "sync.sh reported errors: fix them before restarting or reloading Prosody." >&2
+  exit 1
+fi
 
 #echo "Forcing permissions"
 
