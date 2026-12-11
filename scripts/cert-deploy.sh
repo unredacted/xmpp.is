@@ -1,6 +1,6 @@
 #!/bin/bash
 # certbot deploy hook for the xmpp.is certificate.
-# Installed to /etc/letsencrypt/renewal-hooks/deploy/ by scripts/sync.sh.
+# Installed to /etc/letsencrypt/renewal-hooks/deploy/ by scripts/sync.sh (run it through scripts/update.sh).
 #
 # Rolls a renewed certificate into Prosody and nginx without breaking DANE:
 #   1. If the key changed, publish TLSA for the key Prosody serves now AND the new key.

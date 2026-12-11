@@ -1,7 +1,7 @@
 #!/bin/bash
 # One-time: reissue the xmpp.is certificate as ECDSA P-384 instead of RSA-4096.
 # P-384 is the curve required by NSA CNSA (1.0 and 2.0's classical requirement).
-# Run as root on the server AFTER scripts/sync.sh has installed the DANE-safe
+# Run as root on the server AFTER scripts/update.sh has installed the DANE-safe
 # cert-deploy.sh hook. certbot stores key_type = ecdsa in the renewal config,
 # so later renewals stay ECDSA. Uses one Let's Encrypt issuance.
 set -euo pipefail
@@ -13,11 +13,11 @@ HOOK_DIR="/etc/letsencrypt/renewal-hooks/deploy"
 key_alg() { openssl x509 -in "$1" -noout -text | grep -m1 'Public Key Algorithm' | sed 's/.*: //'; }
 
 if ! cmp -s "${GIT_DIR}/xmpp.is/scripts/cert-deploy.sh" "${HOOK_DIR}/cert-deploy.sh"; then
-  echo "The installed deploy hook is not the DANE-safe version. Run scripts/sync.sh first." >&2
+  echo "The installed deploy hook is not the DANE-safe version. Run scripts/update.sh first." >&2
   exit 1
 fi
 if [ -e "${HOOK_DIR}/update-tlsa.sh" ]; then
-  echo "The old update-tlsa.sh deploy hook is still installed. Run scripts/sync.sh first." >&2
+  echo "The old update-tlsa.sh deploy hook is still installed. Run scripts/update.sh first." >&2
   exit 1
 fi
 
