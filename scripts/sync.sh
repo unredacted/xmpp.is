@@ -29,6 +29,17 @@ echo
 echo "Syncing Prosody configs"
 rsync -av "${GIT_DIR}"/xmpp.is/etc/prosody/ /etc/prosody/
 
+# The configs hold the database password and other secrets once they are
+# inserted, so only root and the prosody group may read them (Debian's own
+# default for prosody.cfg.lua). rsync -a copies the checkout's 644 mode on every
+# sync, so this runs each time: before the secrets go in, and again after in case
+# the secrets script replaced a file.
+lock_prosody_configs() {
+  chown root:prosody /etc/prosody/prosody.cfg.lua /etc/prosody/conf.d/*.cfg.lua
+  chmod 640 /etc/prosody/prosody.cfg.lua /etc/prosody/conf.d/*.cfg.lua
+}
+lock_prosody_configs
+
 # Prosody secrets. The copies above put the repo's placeholders
 # (--INSERT_DB_PASSWORD--, --INSERT_SECRETS--) back in place of the secrets, so
 # they go in again at once. A Prosody that starts without its database password
@@ -41,6 +52,7 @@ echo
 if [ -f "${SECRETS_SCRIPT}" ]; then
   echo "Inserting Prosody secrets"
   bash "${SECRETS_SCRIPT}"
+  lock_prosody_configs
 else
   echo "WARNING: ${SECRETS_SCRIPT} not found: the Prosody configs now hold placeholders, not secrets." >&2
 fi
